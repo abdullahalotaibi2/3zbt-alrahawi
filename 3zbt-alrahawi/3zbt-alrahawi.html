@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إدارة الحلال - النسخة المطورة</title>
+    <!-- استخدام FontAwesome للأيقونات -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #d35400;
+            --primary-dark: #a04000;
+            --secondary: #2c3e50;
+            --bg: #f4f7f6;
+            --card-bg: #ffffff;
+            --danger: #e74c3c;
+            --warning: #f1c40f;
+            --success: #27ae60;
+            --info: #3498db;
+            --text-muted: #7f8c8d;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            padding: 0;
+            color: var(--secondary);
+            font-size: 16px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            padding-bottom: 80px; /* مساحة للزر العائم */
+        }
+
+        /* --- Header & Dashboard --- */
+        .header {
+            text-align: center;
+            margin-bottom: 25px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 20px rgba(211, 84, 0, 0.2);
+        }
+
+        .header h1 { margin: 0; font-size: 1.8rem; }
+        .header p { margin: 5px 0 0; opacity: 0.9; font-size: 0.9rem; }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            border-bottom: 3px solid transparent;
+        }
+
+        .stat-card.warning { border-color: var(--danger); }
+        .stat-card.info { border-color: var(--info); }
+        .stat-card.success { border-color: var(--success); }
+
+        .stat-value { font-size: 1.5rem; font-weight: bold; display: block; margin-bottom: 5px; }
+        .stat-label { font-size: 0.85rem; color: var(--text-muted); }
+
+        /* --- Filters --- */
+        .filters-bar {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+            scrollbar-width: none; /* Hide scrollbar Firefox */
+        }
+        .filters-bar::-webkit-scrollbar { display: none; } /* Hide scrollbar Chrome */
+
+        .filter-btn {
+            background: white;
+            border: 1px solid #ddd;
+            padding: 8px 16px;
+            border-radius: 20px;
+            white-space: nowrap;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+        }
+
+        .filter-btn.active {
+            background: var(--secondary);
+            color: white;
+            border-color: var(--secondary);
+        }
+
+        /* --- Goat Cards --- */
+        .goat-list { display: flex; flex-direction: column; gap: 15px; }
+
+        .goat-card {
+            background: var(--card-bg);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.03);
+            position: relative;
+            transition: transform 0.2s;
+            border-right: 5px solid transparent;
+            overflow: hidden; /* لضمان عدم خروج التراكب */
+        }
+
+        .goat-card:hover { transform: translateY(-2px); }
+
+        /* Status Borders */
+        .status-healthy { border-right-color: var(--success); }
+        .status-sick { border-right-color: var(--danger); }
+        .status-warning { border-right-color: var(--warning); }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 15px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .goat-id {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--secondary);
+        }
+
+        .goat-badges {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: bold;
+        }
+
+        .badge-danger { background: #fadbd8; color: #c0392b; }
+        .badge-warning { background: #fdebd0; color: #f39c12; }
+        .badge-success { background: #d5f5e3; color: #27ae60; }
+        .badge-info { background: #d6eaf8; color: #2980b9; }
+
+        .card-body {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            font-size: 0.9rem;
+            color: #555;
+            margin-bottom: 15px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .info-row { display: flex; align-items: center; gap: 6px; }
+        .info-row i { color: var(--primary); width: 16px; text-align: center; }
+
+        .card-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            border-top: 1px solid #eee;
+            padding-top: 12px;
+            /* التعديل: رفع الأزرار فوق طبقة التحريم */
+            position: relative;
+            z-index: 20; 
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+
+        .btn-edit { background: #f4f6f7; color: var(--secondary); }
+        .btn-delete { background: #fdf2f2; color: var(--danger); }
+
+        /* --- Add/Edit Modal --- */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active { display: flex; }
+
+        .modal-content {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .modal-close {
+            position: absolute;
+            left: 20px;
+            top: 20px;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #aaa;
+        }
+
+        .form-section { margin-bottom: 20px; border-bottom: 1px solid #eee; padding-bottom: 15px; }
+        .form-section h4 { margin: 0 0 10px 0; color: var(--primary); font-size: 1rem; }
+
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 0.9rem; }
+        
+        input, select, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+        
+        input:focus, select:focus { border-color: var(--primary); outline: none; }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            width: 100%;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* --- Floating Action Button --- */
+        .fab {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            background: var(--primary);
+            color: white;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            box-shadow: 0 4px 15px rgba(211, 84, 0, 0.4);
+            cursor: pointer;
+            border: none;
+            z-index: 900;
+        }
+
+        /* --- Prohibition Overlay --- */
+        .prohibition-overlay {
+            position: absolute;
+            top: 0; right: 0; bottom: 0; left: 0;
+            background: rgba(255, 255, 255, 0.7);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 15px;
+            z-index: 10;
+            backdrop-filter: blur(2px);
+            pointer-events: none; /* يسمح بالضغط من خلاله لكن الخلفية تغطي */
+        }
+        .lock-icon { font-size: 2rem; color: var(--danger); margin-bottom: 5px; }
+        .lock-text { color: var(--danger); font-weight: bold; font-size: 1.1rem; }
+        .lock-sub { color: #555; font-size: 0.8rem; }
+
+        /* Notification Toast */
+        .toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 50px;
+            z-index: 2000;
+            display: none;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1><i class="fa-solid fa-cow"></i> عزبة الرهاوي المتطورة</h1>
+        <p>نظام ذكي للرقابة الصحية وإدارة الأرباح</p>
+    </div>
+
+    <!-- Dashboard -->
+    <div class="dashboard-grid">
+        <div class="stat-card info">
+            <span class="stat-value" id="stat-total">0</span>
+            <span class="stat-label">إجمالي القطيع</span>
+        </div>
+        <div class="stat-card warning">
+            <span class="stat-value" id="stat-sick">0</span>
+            <span class="stat-label">حالات مرضية</span>
+        </div>
+        <div class="stat-card success">
+            <span class="stat-value" id="stat-production">0</span>
+            <span class="stat-label">قريب ولادة/منتج</span>
+        </div>
+        <div class="stat-card" style="border-color: #9b59b6;">
+            <span class="stat-value" id="stat-prohibited">0</span>
+            <span class="stat-label">فترة تحريم (محظور)</span>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters-bar">
+        <button class="filter-btn active" onclick="filterGoats('all', this)">الكل</button>
+        <button class="filter-btn" onclick="filterGoats('sick', this)">⚠️ العزل الصحي</button>
+        <button class="filter-btn" onclick="filterGoats('pregnant', this)">🤰 دافع (قريب ولادة)</button>
+        <button class="filter-btn" onclick="filterGoats('milk', this)">🥛 حليب/مرضع</button>
+        <button class="filter-btn" onclick="filterGoats('cull', this)">🚫 للبيع (هزيل/غير منتج)</button>
+    </div>
+
+    <!-- List -->
+    <div id="goatList" class="goat-list">
+        <!-- سيتم تعبئة القائمة بالجافاسكربت -->
+    </div>
+
+    <div id="emptyState" style="text-align: center; color: #999; margin-top: 40px; display: none;">
+        <i class="fa-solid fa-clipboard-list" style="font-size: 3rem; margin-bottom: 10px;"></i>
+        <p>لا توجد بيانات للعرض حالياً</p>
+    </div>
+</div>
+
+<!-- Floating Action Button -->
+<button class="fab" onclick="openModal()">
+    <i class="fa-solid fa-plus"></i>
+</button>
+
+<!-- Add/Edit Modal -->
+<div class="modal" id="entryModal">
+    <div class="modal-content">
+        <span class="modal-close" onclick="closeModal()">&times;</span>
+        <h2 style="margin-top:0" id="modalTitle">إضافة رأس جديد</h2>
+        
+        <input type="hidden" id="editTimestamp">
+
+        <div class="form-section">
+            <h4><i class="fa-solid fa-id-card"></i> البيانات الأساسية</h4>
+            <div class="form-group">
+                <label>رقم الرأس / التعريف</label>
+                <input type="text" id="goatId" placeholder="مثلاً: A-105">
+            </div>
+            <div class="form-group">
+                <label>التصنيف الإنتاجي</label>
+                <select id="productionType">
+                    <option value="none">-- اختر التصنيف --</option>
+                    <option value="fattening">تسمين (للذبح)</option>
+                    <option value="pregnant">دافع (عشار)</option>
+                    <option value="nursing">مرضع / حلوب</option>
+                    <option value="stud">فحل (تلقيح)</option>
+                    <option value="empty">فاضي (غير منتج حالياً)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>تاريخ التتبع (ميلاد/شراء)</label>
+                <input type="date" id="dateInput">
+            </div>
+        </div>
+
+        <div class="form-section">
+            <h4><i class="fa-solid fa-user-doctor"></i> الرقابة الصحية (صمام الأمان)</h4>
+            <div class="form-group">
+                <label>الحالة الصحية</label>
+                <select id="healthStatus" onchange="toggleTreatmentFields()">
+                    <option value="healthy">سليم (ممتاز)</option>
+                    <option value="sick">مريض / تحت العلاج</option>
+                    <option value="weak">هزيل (تكرر مرضه)</option>
+                </select>
+            </div>
+            
+            <div id="treatmentFields" style="display: none; background: #fff3cd; padding: 10px; border-radius: 8px;">
+                <div class="form-group">
+                    <label style="color: #856404;">🚫 تاريخ انتهاء فترة التحريم (العلاج)</label>
+                    <input type="date" id="treatmentEnd">
+                    <small style="color: #856404;">لن يتم السماح ببيع أو استهلاك إنتاج هذا الرأس حتى انقضاء التاريخ.</small>
+                </div>
+                <div class="form-group">
+                    <label>نوع الدواء/الملاحظة</label>
+                    <input type="text" id="medNote" placeholder="مثلاً: مضاد حيوي شامل">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>عدد مرات المرض سابقاً (للأرشفة)</label>
+                <input type="number" id="sickCount" value="0" min="0">
+            </div>
+        </div>
+
+        <div class="form-section">
+            <h4><i class="fa-solid fa-chart-line"></i> مؤشرات التميز</h4>
+            <div class="form-group">
+                <label>ملاحظات الإنتاج</label>
+                <select id="specialTrait">
+                    <option value="none">عادي</option>
+                    <option value="twins">أم توائم (انتاج عالي)</option>
+                    <option value="fast_growth">نمو سريع (تحويل عالي)</option>
+                    <option value="trouble">مشاغب / أكل مرعى وقلة صنعة</option>
+                </select>
+            </div>
+        </div>
+
+        <button class="btn-primary" onclick="saveGoat()">حفظ البيانات</button>
+    </div>
+</div>
+
+<div class="toast" id="toast">تمت العملية بنجاح</div>
+
+<script>
+    // --- Data Management ---
+    let goats = JSON.parse(localStorage.getItem('ezbaProGoats')) || [];
+
+    // --- Core Functions ---
+    function saveGoat() {
+        const id = document.getElementById('goatId').value;
+        const prodType = document.getElementById('productionType').value;
+        const date = document.getElementById('dateInput').value;
+        const health = document.getElementById('healthStatus').value;
+        const treatEnd = document.getElementById('treatmentEnd').value;
+        const sickCount = document.getElementById('sickCount').value;
+        const specialTrait = document.getElementById('specialTrait').value;
+        const medNote = document.getElementById('medNote').value;
+        const editTimestamp = document.getElementById('editTimestamp').value;
+
+        if (!id || prodType === 'none') {
+            showToast("الرجاء تعبئة رقم الرأس والتصنيف");
+            return;
+        }
+
+        const goatData = {
+            id,
+            prodType,
+            date,
+            health,
+            treatEnd: health === 'sick' ? treatEnd : null,
+            medNote: health === 'sick' ? medNote : '',
+            sickCount: parseInt(sickCount) || 0,
+            specialTrait,
+            timestamp: editTimestamp ? parseInt(editTimestamp) : Date.now()
+        };
+
+        if (editTimestamp) {
+            // Update existing
+            const index = goats.findIndex(g => g.timestamp == editTimestamp);
+            if (index > -1) goats[index] = goatData;
+            showToast("تم تحديث البيانات");
+        } else {
+            // Add new
+            goats.push(goatData);
+            showToast("تمت إضافة الرأس الجديد");
+        }
+
+        saveToLocal();
+        closeModal();
+        renderAll();
+    }
+
+    function deleteGoat(timestamp) {
+        if(confirm('هل أنت متأكد من حذف هذا السجل نهائياً؟')) {
+            goats = goats.filter(g => g.timestamp !== timestamp);
+            saveToLocal();
+            renderAll();
+            showToast("تم الحذف");
+        }
+    }
+
+    function editGoat(timestamp) {
+        const goat = goats.find(g => g.timestamp === timestamp);
+        if (!goat) return;
+
+        document.getElementById('goatId').value = goat.id;
+        document.getElementById('productionType').value = goat.prodType;
+        document.getElementById('dateInput').value = goat.date;
+        document.getElementById('healthStatus').value = goat.health;
+        document.getElementById('treatmentEnd').value = goat.treatEnd || '';
+        document.getElementById('medNote').value = goat.medNote || '';
+        document.getElementById('sickCount').value = goat.sickCount;
+        document.getElementById('specialTrait').value = goat.specialTrait;
+        document.getElementById('editTimestamp').value = goat.timestamp;
+
+        toggleTreatmentFields();
+        document.getElementById('modalTitle').innerText = "تعديل بيانات الرأس";
+        
+        openModal();
+    }
+
+    function saveToLocal() {
+        localStorage.setItem('ezbaProGoats', JSON.stringify(goats));
+    }
+
+    // --- UI Rendering ---
+    function renderAll(filterType = 'all') {
+        const list = document.getElementById('goatList');
+        const emptyState = document.getElementById('emptyState');
+        list.innerHTML = '';
+        
+        updateStats();
+
+        let filteredGoats = goats.sort((a, b) => b.timestamp - a.timestamp);
+
+        // Apply Filters
+        if (filterType === 'sick') {
+            filteredGoats = goats.filter(g => g.health === 'sick' || g.health === 'weak');
+        } else if (filterType === 'pregnant') {
+            filteredGoats = goats.filter(g => g.prodType === 'pregnant');
+        } else if (filterType === 'milk') {
+            filteredGoats = goats.filter(g => g.prodType === 'nursing');
+        } else if (filterType === 'cull') {
+            filteredGoats = goats.filter(g => 
+                g.specialTrait === 'trouble' || 
+                g.health === 'weak' || 
+                g.sickCount >= 3 ||
+                g.prodType === 'empty'
+            );
+        }
+
+        if (filteredGoats.length === 0) {
+            emptyState.style.display = 'block';
+            return;
+        } else {
+            emptyState.style.display = 'none';
+        }
+
+        filteredGoats.forEach(goat => {
+            const isProhibited = checkProhibition(goat.treatEnd);
+            const statusClass = getStatusClass(goat);
+            
+            let badgesHtml = '';
+            if (goat.prodType === 'pregnant') badgesHtml += `<span class="badge badge-success">دافع</span>`;
+            if (goat.prodType === 'nursing') badgesHtml += `<span class="badge badge-info">مرضع</span>`;
+            if (goat.specialTrait === 'twins') badgesHtml += `<span class="badge badge-warning">أم توائم ⭐</span>`;
+            if (goat.sickCount >= 3) badgesHtml += `<span class="badge badge-danger">متكرر المرض (${goat.sickCount})</span>`;
+
+            let overlayHtml = '';
+            if (isProhibited) {
+                overlayHtml = `
+                    <div class="prohibition-overlay">
+                        <i class="fa-solid fa-lock lock-icon"></i>
+                        <span class="lock-text">فترة تحريم</span>
+                        <span class="lock-sub">حتى: ${goat.treatEnd}</span>
+                    </div>
+                `;
+            }
+
+            const html = `
+                <div class="goat-card ${statusClass}">
+                    ${overlayHtml}
+                    <div class="card-header">
+                        <div>
+                            <div class="goat-id">#${goat.id}</div>
+                            <div class="goat-badges">${badgesHtml}</div>
+                        </div>
+                        ${goat.health === 'sick' ? '<i class="fa-solid fa-syringe" style="color:var(--danger);" title="تحت العلاج"></i>' : ''}
+                    </div>
+                    
+                    <div class="card-body">
+                        <div class="info-row"><i class="fa-solid fa-paw"></i> ${getProdLabel(goat.prodType)}</div>
+                        <div class="info-row"><i class="fa-regular fa-calendar"></i> ${goat.date || 'غير محدد'}</div>
+                        <div class="info-row"><i class="fa-solid fa-heart-pulse"></i> ${getHealthLabel(goat.health)}</div>
+                        ${goat.specialTrait !== 'none' ? `<div class="info-row"><i class="fa-solid fa-star"></i> ${getTraitLabel(goat.specialTrait)}</div>` : ''}
+                    </div>
+
+                    <div class="card-footer">
+                        <button class="btn-sm btn-edit" onclick="editGoat(${goat.timestamp})">تعديل</button>
+                        <button class="btn-sm btn-delete" onclick="deleteGoat(${goat.timestamp})">حذف</button>
+                    </div>
+                </div>
+            `;
+            list.innerHTML += html;
+        });
+    }
+
+    function updateStats() {
+        document.getElementById('stat-total').innerText = goats.length;
+        document.getElementById('stat-sick').innerText = goats.filter(g => g.health === 'sick').length;
+        document.getElementById('stat-production').innerText = goats.filter(g => ['pregnant', 'nursing'].includes(g.prodType)).length;
+        
+        // Count active prohibitions
+        const prohibitedCount = goats.filter(g => g.treatEnd && checkProhibition(g.treatEnd)).length;
+        document.getElementById('stat-prohibited').innerText = prohibitedCount;
+    }
+
+    // --- Helper Functions ---
+    function checkProhibition(dateStr) {
+        if (!dateStr) return false;
+        const today = new Date().toISOString().split('T')[0];
+        return dateStr >= today;
+    }
+
+    function getStatusClass(goat) {
+        if (goat.health === 'sick' || goat.health === 'weak') return 'status-sick';
+        if (goat.prodType === 'pregnant') return 'status-healthy';
+        return '';
+    }
+
+    function getProdLabel(type) {
+        const map = {
+            'fattening': 'تسمين', 'pregnant': 'دافع (قريب ولادة)', 
+            'nursing': 'مرضع', 'stud': 'فحل', 'empty': 'فاضي'
+        };
+        return map[type] || type;
+    }
+
+    function getHealthLabel(type) {
+        const map = { 'healthy': 'سليم', 'sick': 'مريض', 'weak': 'هزيل' };
+        return map[type] || type;
+    }
+
+    function getTraitLabel(type) {
+        const map = { 'twins': 'توائم', 'fast_growth': 'نمو سريع', 'trouble': 'أكل مرعى' };
+        return map[type] || type;
+    }
+
+    function filterGoats(type, btn) {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderAll(type);
+    }
+
+    function toggleTreatmentFields() {
+        const status = document.getElementById('healthStatus').value;
+        const fields = document.getElementById('treatmentFields');
+        fields.style.display = status === 'sick' ? 'block' : 'none';
+    }
+
+    // --- UI Actions ---
+    function openModal() {
+        document.getElementById('entryModal').classList.add('active');
+        // Reset fields if adding new
+        if(!document.getElementById('editTimestamp').value) {
+           // clear fields logic can be added here if needed more strictly
+        }
+    }
+    
+    function closeModal() {
+        document.getElementById('entryModal').classList.remove('active');
+        // Clear hidden ID to switch back to "Add Mode"
+        setTimeout(() => {
+            document.getElementById('editTimestamp').value = '';
+            document.getElementById('goatId').value = '';
+            document.getElementById('modalTitle').innerText = "إضافة رأس جديد";
+            document.getElementById('treatmentFields').style.display = 'none';
+        }, 300);
+    }
+
+    function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.innerText = msg;
+        t.style.display = 'block';
+        t.style.animation = 'slideIn 0.3s';
+        setTimeout(() => t.style.display = 'none', 3000);
+    }
+
+    // Initialize
+    window.onload = function() {
+        renderAll();
+        
+        // Click outside modal to close
+        window.onclick = function(event) {
+            const modal = document.getElementById('entryModal');
+            if (event.target == modal) closeModal();
+        }
+    };
+</script>
+
+</body>
+</html>
